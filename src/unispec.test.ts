@@ -128,7 +128,7 @@ describe('one implementation', () => {
         value: 'Outcome.\nGenerate a UUID version 7.'
     });
     const link = fact({
-        namespace: 'unispec.link.uuid7',
+        namespace: 'unispec.code.uuid7',
         key: 'java',
         version: 1,
         registry_channel: 'published',
@@ -163,6 +163,7 @@ describe('one implementation', () => {
             creationBlock('unispec.uuid-7', 'java', [spec], [link]) || '',
             /already the spec/
         );
+        assert.equal(creationBlock('unispec.code.uuid7', 'typescript', [spec], [link]), null);
         assert.equal(creationBlock('unispec.link.uuid7', 'typescript', [spec], [link]), null);
         assert.equal(creationBlock('unispec.uuid7', 'java', [spec], [link]), null);
         assert.equal(creationBlock('company.guidelines', 'hours', [spec], [link]), null);
@@ -170,7 +171,7 @@ describe('one implementation', () => {
 
     it('uses the language named in the need', () => {
         const typescript = fact({
-            namespace: 'unispec.link.uuid7',
+            namespace: 'unispec.code.uuid7',
             key: 'typescript',
             version: 1,
             registry_channel: 'published',
@@ -186,7 +187,7 @@ describe('one implementation', () => {
         assert.match(named.message, /uuid7\.ts/);
         const open = decideCapability('a typescript UUID7', [spec], [link]);
         assert.equal(open.action, 'follow_spec');
-        assert.match(open.message, /unispec\.link\.uuid7\/typescript/);
+        assert.match(open.message, /unispec\.code\.uuid7\/typescript/);
         const either = decideCapability('uuid v7', [spec], [link, typescript]);
         assert.equal(either.action, 'choose');
         assert.match(either.message, /java:/);
@@ -231,7 +232,7 @@ describe('resolve spec', () => {
 describe('language link', () => {
     const spec = fact({ version: 3, registry_channel: 'published', value: 'rfc 9562' });
     const java = fact({
-        namespace: 'unispec.link.uuid7',
+        namespace: 'unispec.code.uuid7',
         key: 'java',
         version: 1,
         registry_channel: 'published',
@@ -243,7 +244,7 @@ describe('language link', () => {
         })
     });
     const typescript = fact({
-        namespace: 'unispec.link.uuid7',
+        namespace: 'unispec.code.uuid7',
         key: 'typescript',
         version: 1,
         registry_channel: 'published',

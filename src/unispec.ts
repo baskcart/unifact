@@ -90,7 +90,7 @@ export function specFactPath(ref: Pick<UnispecRef, 'subject' | 'target'>): FactP
 }
 
 export function linkFactPath(ref: Pick<UnispecRef, 'subject' | 'target'>): FactPath {
-    return { namespace: `unispec.link.${ref.subject}`, key: ref.target };
+    return { namespace: `unispec.code.${ref.subject}`, key: ref.target };
 }
 
 /** Company template first, then the shared template. */
@@ -163,8 +163,14 @@ export function capabilityKey(name: string): string {
         .replace(/v(?=\d)/g, '');
 }
 
+const CODE_PREFIXES = ['unispec.code.', 'unispec.link.'];
+
+export function codeNamespace(namespace: string): boolean {
+    return CODE_PREFIXES.some((prefix) => namespace.startsWith(prefix));
+}
+
 export function specSubject(namespace: string): string | null {
-    if (!namespace.startsWith('unispec.') || namespace.startsWith('unispec.link.') || namespace === 'unispec.template') {
+    if (!namespace.startsWith('unispec.') || codeNamespace(namespace) || namespace === 'unispec.template') {
         return null;
     }
     const subject = namespace.slice('unispec.'.length);
@@ -172,8 +178,9 @@ export function specSubject(namespace: string): string | null {
 }
 
 export function linkSubject(namespace: string): string | null {
-    if (!namespace.startsWith('unispec.link.')) return null;
-    const subject = namespace.slice('unispec.link.'.length);
+    const prefix = CODE_PREFIXES.find((item) => namespace.startsWith(item));
+    if (!prefix) return null;
+    const subject = namespace.slice(prefix.length);
     return subject || null;
 }
 
@@ -279,7 +286,7 @@ export function decideCapability(need: string, specs: SpecFact[], links: SpecFac
         return {
             action: 'follow_spec',
             matches: [{ spec, link: null, code: null }],
-            message: `${id} version ${spec.version} is the spec. Implement it in ${language}, then propose one code link at unispec.link.${specSubject(spec.namespace)}/${language}.`
+            message: `${id} version ${spec.version} is the spec. Implement it in ${language}, then propose one code record at unispec.code.${specSubject(spec.namespace)}/${language}.`
         };
     }
     if (capLinks.length > 1) {
@@ -413,7 +420,7 @@ export function refFromSpecLine(spec: string, version: number | null): UnispecRe
     const namespace = slash > 0 ? spec.slice(0, slash) : '';
     const key = slash > 0 ? spec.slice(slash + 1) : '';
     const subject = namespace.startsWith('unispec.') ? namespace.slice('unispec.'.length) : '';
-    if (!subject || subject.startsWith('link.') || !ID_PART.test(subject) || !ID_PART.test(key)) {
+    if (!subject || subject.startsWith('link.') || subject.startsWith('code.') || !ID_PART.test(subject) || !ID_PART.test(key)) {
         throw new UnispecError('The link does not name a spec.');
     }
     return { subject, target: key, version };

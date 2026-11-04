@@ -237,7 +237,7 @@ async function unispecCatalog(registry: string): Promise<{ specs: SpecFact[]; li
             registry_channel: row.registry_channel,
             value: row.value
         };
-        if (row.namespace.startsWith('unispec.link.')) links.push(fact);
+        if (row.namespace.startsWith('unispec.code.') || row.namespace.startsWith('unispec.link.')) links.push(fact);
         else if (row.namespace !== 'unispec.template') specs.push(fact);
     }
     return { specs, links };

@@ -237,7 +237,7 @@ async function unispecCatalog(registry: string): Promise<{ specs: SpecFact[]; li
             registry_channel: row.registry_channel,
             value: row.value
         };
-        if (row.namespace.startsWith('unispec.code.') || row.namespace.startsWith('unispec.link.')) links.push(fact);
+        if (row.namespace.startsWith('unispec.code.')) links.push(fact);
         else if (row.namespace !== 'unispec.template') specs.push(fact);
     }
     return { specs, links };
@@ -1003,7 +1003,7 @@ server.registerTool('get_unispec', {
             code,
             message: code
                 ? `Use ${code}. The spec is ${spec.namespace}/${spec.key} version ${spec.version}.`
-                : `${spec.namespace}/${spec.key} version ${spec.version} is the spec to implement. Propose one code link after the checks pass. Do not publish the link unless asked.`,
+                : `${spec.namespace}/${spec.key} version ${spec.version} is the spec to implement. Propose one code record at unispec.code.${parsed.subject}/<language> after the checks pass. Do not publish it unless asked.`,
             registry_name: registry,
             namespace: spec.namespace,
             key: spec.key,

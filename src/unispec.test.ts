@@ -14,6 +14,7 @@ import {
     selectLink,
     selectPublishedSpec,
     specFactPath,
+    specSubject,
     templateFactPaths,
     type SpecFact
 } from './unispec.js';
@@ -164,7 +165,7 @@ describe('one implementation', () => {
             /already the spec/
         );
         assert.equal(creationBlock('unispec.code.uuid7', 'typescript', [spec], [link]), null);
-        assert.equal(creationBlock('unispec.link.uuid7', 'typescript', [spec], [link]), null);
+        assert.equal(specSubject('unispec.code.uuid7'), null);
         assert.equal(creationBlock('unispec.uuid7', 'java', [spec], [link]), null);
         assert.equal(creationBlock('company.guidelines', 'hours', [spec], [link]), null);
     });
@@ -195,7 +196,7 @@ describe('one implementation', () => {
     });
 });
 
-describe('code link', () => {
+describe('code record', () => {
     it('records the spec version on its own line', () => {
         const value = formatLinkValue({
             namespace: 'unispec.uuid7',

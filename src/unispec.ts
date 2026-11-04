@@ -136,7 +136,7 @@ export function formatLinkValue(input: {
 }): string {
     const code = input.code.trim();
     if (!code || code.includes('\n')) {
-        throw new UnispecError('The code link is one line, such as a commit or a path.');
+        throw new UnispecError('The code path is one line, such as a commit or a path.');
     }
     return [`spec: ${input.namespace}/${input.key}`, `spec_version: ${input.specVersion}`, `code: ${code}`].join(
         '\n'
@@ -163,10 +163,10 @@ export function capabilityKey(name: string): string {
         .replace(/v(?=\d)/g, '');
 }
 
-const CODE_PREFIXES = ['unispec.code.', 'unispec.link.'];
+const CODE_PREFIX = 'unispec.code.';
 
 export function codeNamespace(namespace: string): boolean {
-    return CODE_PREFIXES.some((prefix) => namespace.startsWith(prefix));
+    return namespace.startsWith(CODE_PREFIX);
 }
 
 export function specSubject(namespace: string): string | null {
@@ -178,9 +178,8 @@ export function specSubject(namespace: string): string | null {
 }
 
 export function linkSubject(namespace: string): string | null {
-    const prefix = CODE_PREFIXES.find((item) => namespace.startsWith(item));
-    if (!prefix) return null;
-    const subject = namespace.slice(prefix.length);
+    if (!namespace.startsWith(CODE_PREFIX)) return null;
+    const subject = namespace.slice(CODE_PREFIX.length);
     return subject || null;
 }
 
@@ -224,7 +223,7 @@ function linksForCapability(links: SpecFact[], cap: string): SpecFact[] {
     return links.filter((row) => capabilityKey(linkSubject(row.namespace) || '') === cap);
 }
 
-/** A language word in the need selects that code link. ts and js are aliases. */
+/** A language word in the need selects that code record. ts and js are aliases. */
 export function requestedLanguage(need: string): string | null {
     const aliases: Record<string, string> = { ts: 'typescript', js: 'javascript' };
     const tokens = need.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
@@ -311,7 +310,7 @@ export function decideCapability(need: string, specs: SpecFact[], links: SpecFac
     return {
         action: 'follow_spec',
         matches: [{ spec, link: null, code: null }],
-        message: `${id} version ${spec.version} is already the spec. Do not create a second spec. Implement this one, then propose one code link.`
+        message: `${id} version ${spec.version} is already the spec. Do not create a second spec. Implement this one, then propose one code record.`
     };
 }
 
@@ -331,7 +330,7 @@ export function creationBlock(namespace: string, key: string, specs: SpecFact[],
     if (!asLink) return null;
     const cap = capabilityKey(asLink);
     const spec = published(specs).find((row) => capabilityKey(specSubject(row.namespace) || '') === cap);
-    if (!spec) return 'Publish the spec before linking code.';
+    if (!spec) return 'Publish the spec before adding code.';
     return null;
 }
 
@@ -344,8 +343,8 @@ export function selectLink(versions: SpecFact[], specVersion: number | null): Sp
     if (pool.length === 0) {
         throw new UnispecError(
             specVersion === null
-                ? 'No published code link for this spec.'
-                : `No published code link for spec version ${specVersion}.`
+                ? 'No published code record for this spec.'
+                : `No published code record for spec version ${specVersion}.`
         );
     }
     return pool.reduce((best, row) => (row.version > best.version ? row : best));
@@ -420,8 +419,8 @@ export function refFromSpecLine(spec: string, version: number | null): UnispecRe
     const namespace = slash > 0 ? spec.slice(0, slash) : '';
     const key = slash > 0 ? spec.slice(slash + 1) : '';
     const subject = namespace.startsWith('unispec.') ? namespace.slice('unispec.'.length) : '';
-    if (!subject || subject.startsWith('link.') || subject.startsWith('code.') || !ID_PART.test(subject) || !ID_PART.test(key)) {
-        throw new UnispecError('The link does not name a spec.');
+    if (!subject || subject.startsWith('code.') || !ID_PART.test(subject) || !ID_PART.test(key)) {
+        throw new UnispecError('The code record does not name a spec.');
     }
     return { subject, target: key, version };
 }

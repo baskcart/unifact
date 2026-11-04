@@ -1,6 +1,6 @@
 /**
  * UUID version 7, RFC 9562.
- * Spec: unispec.uuid7/java. This file is the TypeScript code link.
+ * Spec: unispec.uuid7/java. This file is the TypeScript code record.
  */
 
 let lastTimestamp = -1;

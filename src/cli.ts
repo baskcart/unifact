@@ -1521,7 +1521,7 @@ async function specCommand(argv: string[]) {
             const code = parseLinkValue((await resolveLink(source, ref)).value).code;
             if (code) console.log(`use existing code: ${code}`);
         } catch {
-            console.log('No published code link. Implement this spec, then propose one link.');
+            console.log('No published code record. Implement this spec, then propose one at unispec.code.<subject>/<language>.');
         }
         console.log('');
         console.log(spec.value);

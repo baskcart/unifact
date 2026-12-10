@@ -392,6 +392,7 @@ export function quantumPage(): string {
     main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
     h1 { font-size: 40px; margin: 0 0 8px; }
     p { line-height: 1.5; color: #c5d0e6; }
+    code { font-family: ui-monospace, monospace; color: #e8eefc; }
     form, section { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
     input, textarea, button { font: inherit; border-radius: 12px; padding: 12px 14px; }
     input, textarea { border: 1px solid #31415f; background: #121a2e; color: white; }
@@ -403,14 +404,16 @@ export function quantumPage(): string {
 <body>
   <main>
     <h1>Quantum readiness</h1>
-    <p>Stage 1 grades the public edge. Stage 2 reads the cryptographic calls the network probe cannot see. The two scores meet in the middle.</p>
+    <p>Enter a public https address and press Grade the edge. The scanner opens a TLS connection to that host on port 443 and records the protocol, the cipher, the certificate type and size, and whether the hybrid group X25519MLKEM768 was negotiated. That score comes from the live handshake, not from a description of the site.</p>
+    <p>Paste one source file next, or run <code>uni quantum code</code> on a checkout. This step lists lines that name RS256, RSA-OAEP, ECDSA, or RSA and EC key generation, with the file and line. It does not open dependencies or binaries. A file with no match is not proof the system is quantum-safe.</p>
+    <p>The report marks each finding as code, config, or a certificate, and includes a prompt for that step. A coding agent may change a source line, or an edge config file that is already in the repo. Replacing the live certificate stays with a person.</p>
     <form id="edge">
       <label for="url">Public URL</label>
       <input id="url" name="url" type="url" placeholder="https://example.com" required>
       <button type="submit">Grade the edge</button>
     </form>
     <section id="code" class="hidden">
-      <p>Want to check if your API endpoints and tokens are quantum-safe under the hood?</p>
+      <p>Paste the file that signs tokens or generates keys. The result is the line list, not a safety certificate.</p>
       <label for="file">File name</label>
       <input id="file" value="handler.ts">
       <textarea id="source" rows="10" placeholder="Paste one source file"></textarea>

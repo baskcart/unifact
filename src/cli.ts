@@ -3,6 +3,7 @@ import 'dotenv/config';
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { dirname, join, relative, resolve as resolvePath } from 'path';
 import { getMetadataFromGitUrl } from './git-metadata.js';
+import { combineReadiness, scanEdge, staticReport } from './quantum.js';
 import {
     createApiKey,
     getActiveLocalApiKey,
@@ -197,6 +198,9 @@ async function main() {
         case 'code-graph':
             await codeGraphWriteCommand(args);
             break;
+        case 'quantum':
+            await quantumCommand(args);
+            break;
         case 'spec':
             await specCommand(args);
             break;
@@ -275,6 +279,10 @@ function printHelp() {
     console.log('  status | pull | push [selectors…]  # push = home registry only');
     console.log('  code-graphs [--repo url] [--scanner name] [--at iso] [--history] [--include-graph]');
     console.log('      → read release code graphs from origin (no push)');
+    console.log('  quantum edge <https-url>');
+    console.log('      → public TLS grade, including whether the edge negotiated X25519MLKEM768');
+    console.log('  quantum code <dir>');
+    console.log('      → static findings for classical signatures and key agreement in source files');
     console.log('  code-graph write --registry Name --scanner name --ref branch --graph file.json [--repo url]');
     console.log('      → release job only. Uses CODE_GRAPHS_DATABASE_URL. Requires a clean release branch.');
     console.log('  spec <subject>/<target> [version]');
@@ -1967,6 +1975,39 @@ async function codeGraphsCommand(argv: string[]) {
         console.error(error instanceof Error ? error.message : String(error));
         process.exit(1);
     }
+}
+
+async function quantumCommand(argv: string[]) {
+    const mode = argv[0];
+    if (mode === 'edge') {
+        const url = argv[1];
+        if (!url) throw new Error('Usage: uni quantum edge <https-url>');
+        console.log(JSON.stringify(combineReadiness(await scanEdge(url), null), null, 2));
+        return;
+    }
+    if (mode === 'code') {
+        const dir = resolvePath(argv[1] || '.');
+        const files: Array<{ path: string; text: string }> = [];
+        const walk = (current: string) => {
+            if (files.length >= 400) return;
+            for (const name of readdirSync(current)) {
+                if (name === 'node_modules' || name === '.git' || name === 'dist' || name === 'vendor') continue;
+                const full = join(current, name);
+                const info = statSync(full);
+                if (info.isDirectory()) {
+                    walk(full);
+                    continue;
+                }
+                if (!/\.(ts|tsx|js|mjs|cjs|py|go|java|rs|rb|php)$/.test(name)) continue;
+                if (info.size > 200_000) continue;
+                files.push({ path: relative(dir, full).replace(/\\/g, '/'), text: readFileSync(full, 'utf8') });
+            }
+        };
+        walk(dir);
+        console.log(JSON.stringify(combineReadiness(null, staticReport(files)), null, 2));
+        return;
+    }
+    throw new Error('Usage: uni quantum edge <https-url> | uni quantum code <dir>');
 }
 
 async function codeGraphWriteCommand(argv: string[]) {

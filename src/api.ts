@@ -5,6 +5,7 @@ import { formatFacts, FormatType, FactData } from './format.js';
 import { requireAuth, requireAuthOrBootstrap, allowPublicOrgCreate, hasAccess } from './auth.js';
 import { secretMatchesStored } from './keyMaterial.js';
 import { unifactDiscoveryDocument } from './discovery.js';
+import { combineReadiness, quantumPage, scanEdge, staticReport } from './quantum.js';
 import {
     apiKeyView,
     createApiKey,
@@ -98,6 +99,49 @@ function limitPublicJoin(req: Request, res: Response, next: () => void) {
     current.count += 1;
     return next();
 }
+
+const quantumAttempts = new Map<string, { count: number; resetAt: number }>();
+function limitQuantum(req: Request, res: Response, next: () => void) {
+    const now = Date.now();
+    const identity = req.ip || req.socket.remoteAddress || 'unknown';
+    const current = quantumAttempts.get(identity);
+    if (!current || current.resetAt <= now) {
+        quantumAttempts.set(identity, { count: 1, resetAt: now + 60_000 });
+        return next();
+    }
+    if (current.count >= 8) {
+        return res.status(429).json({ error: 'Too many quantum scans; try again shortly' });
+    }
+    current.count += 1;
+    return next();
+}
+
+app.get('/quantum', (_req: Request, res: Response) => {
+    res.type('html').send(quantumPage());
+});
+
+app.post('/v1/quantum/edge', limitQuantum, async (req: Request, res: Response) => {
+    const url = typeof req.body?.url === 'string' ? req.body.url : '';
+    try {
+        const edge = await scanEdge(url);
+        return res.json(combineReadiness(edge, null));
+    } catch (err) {
+        return res.status(400).json({ error: err instanceof Error ? err.message : 'Edge scan failed' });
+    }
+});
+
+app.post('/v1/quantum/readiness', limitQuantum, (req: Request, res: Response) => {
+    const files = Array.isArray(req.body?.files) ? req.body.files : [];
+    const parsed = files.slice(0, 20).map((file: { path?: unknown; text?: unknown }) => ({
+        path: typeof file?.path === 'string' && file.path.trim() ? file.path.trim().slice(0, 180) : 'pasted.txt',
+        text: typeof file?.text === 'string' ? file.text.slice(0, 100_000) : ''
+    }));
+    const total = parsed.reduce((sum: number, file: { text: string }) => sum + file.text.length, 0);
+    if (total > 200_000) return res.status(413).json({ error: 'Paste at most 200 KB of source.' });
+    const code = staticReport(parsed);
+    const edge = req.body?.edge?.edge && typeof req.body.edge.edge.edgeScore === 'number' ? req.body.edge.edge : null;
+    return res.json(combineReadiness(edge, code));
+});
 
 app.get('/healthz', (_req: Request, res: Response) => {
     return res.json({

@@ -82,5 +82,10 @@ describe('quantum scores', () => {
         const combined = combineReadiness(edge, code);
         assert.equal(combined.stage, 'both');
         assert.equal(combined.score, Math.round(80 * 0.5 + code.staticScore * 0.5));
+        assert.equal(combined.actions.some((action) => action.surface === 'code' && action.agent === 'edit'), true);
+        assert.equal(combined.actions.some((action) => action.surface === 'certificate' && action.agent === 'operator'), true);
+        assert.equal(combined.actions.some((action) => action.surface === 'config'), false);
+        assert.match(combined.prompt, /\[code\] unispec quantum\/code/);
+        assert.match(combined.prompt, /\[certificate\] unispec quantum\/certificate/);
     });
 });

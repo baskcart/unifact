@@ -32,11 +32,24 @@ export type StaticReport = {
     findings: CryptoFinding[];
 };
 
+export type UpgradeSurface = 'code' | 'config' | 'certificate';
+
+export type UpgradeAction = {
+    surface: UpgradeSurface;
+    /** edit = a file in the repo. operator = a person must do it. */
+    agent: 'edit' | 'operator';
+    spec: 'unispec quantum/code' | 'unispec quantum/config' | 'unispec quantum/certificate';
+    where: string;
+    what: string;
+};
+
 export type ReadinessReport = {
     edge: EdgeReport | null;
     code: StaticReport | null;
     score: number;
     stage: 'edge' | 'code' | 'both';
+    actions: UpgradeAction[];
+    prompt: string;
 };
 
 const RULES: Array<{ primitive: string; pattern: RegExp; fix: string }> = [
@@ -187,13 +200,82 @@ export function scoreEdge(input: {
     return { edgeScore: Math.min(100, score), fixes };
 }
 
-export function combineReadiness(edge: EdgeReport | null, code: StaticReport | null): ReadinessReport {
-    if (edge && code) {
-        return { edge, code, score: Math.round(edge.edgeScore * 0.5 + code.staticScore * 0.5), stage: 'both' };
+export function upgradeActions(edge: EdgeReport | null, code: StaticReport | null): UpgradeAction[] {
+    const actions: UpgradeAction[] = [];
+    for (const finding of code?.findings ?? []) {
+        actions.push({
+            surface: 'code',
+            agent: 'edit',
+            spec: 'unispec quantum/code',
+            where: `${finding.file}:${finding.line}`,
+            what: finding.fix
+        });
     }
-    if (edge) return { edge, code, score: edge.edgeScore, stage: 'edge' };
-    if (code) return { edge, code, score: code.staticScore, stage: 'code' };
-    return { edge: null, code: null, score: 0, stage: 'edge' };
+    if (edge) {
+        if (edge.tls !== 'TLSv1.3') {
+            actions.push({
+                surface: 'config',
+                agent: 'edit',
+                spec: 'unispec quantum/config',
+                where: edge.host,
+                what: 'Serve this host with TLS 1.3. Change the edge config in the repo. If no config file owns this host, leave an operator note and do not edit application code.'
+            });
+        }
+        if (edge.hybrid !== 'negotiated') {
+            actions.push({
+                surface: 'config',
+                agent: 'edit',
+                spec: 'unispec quantum/config',
+                where: edge.host,
+                what: 'Offer the hybrid group X25519MLKEM768 on this edge, beside the groups it already offers. If the edge is only a dashboard, write that operator step and stop.'
+            });
+        }
+        if (!edge.certificate || edge.certificate.type === 'RSA') {
+            actions.push({
+                surface: 'certificate',
+                agent: 'operator',
+                spec: 'unispec quantum/certificate',
+                where: edge.host,
+                what: edge.certificate
+                    ? `The live certificate is ${edge.certificate.type}${edge.certificate.bits ? ` ${edge.certificate.bits}` : ''}. A person issues the replacement. Do not mint a key and do not commit a certificate.`
+                    : 'Port 443 did not present a certificate. A person fixes the live certificate. Do not invent one in the repo.'
+            });
+        }
+    }
+    return actions;
+}
+
+export function upgradePrompt(actions: UpgradeAction[]): string {
+    const lines = [
+        'unispec quantum/upgrade',
+        '',
+        'Follow that spec. It routes each action to unispec quantum/code, unispec quantum/config, or unispec quantum/certificate.',
+        'Code and in-repo config are edits. A certificate is an operator step.',
+        'Do not commit a private key or a certificate. Do not publish facts. Do not deploy.',
+        ''
+    ];
+    if (actions.length === 0) {
+        lines.push('No upgrade actions. Stop.');
+        return lines.join('\n');
+    }
+    actions.forEach((action, index) => {
+        lines.push(`${index + 1}. [${action.surface}] ${action.spec}`);
+        lines.push(`   agent: ${action.agent}`);
+        lines.push(`   where: ${action.where}`);
+        lines.push(`   what: ${action.what}`);
+    });
+    return lines.join('\n');
+}
+
+export function combineReadiness(edge: EdgeReport | null, code: StaticReport | null): ReadinessReport {
+    const actions = upgradeActions(edge, code);
+    const prompt = upgradePrompt(actions);
+    if (edge && code) {
+        return { edge, code, score: Math.round(edge.edgeScore * 0.5 + code.staticScore * 0.5), stage: 'both', actions, prompt };
+    }
+    if (edge) return { edge, code, score: edge.edgeScore, stage: 'edge', actions, prompt };
+    if (code) return { edge, code, score: code.staticScore, stage: 'code', actions, prompt };
+    return { edge: null, code: null, score: 0, stage: 'edge', actions, prompt };
 }
 
 export function parseOpensslHybrid(output: string): EdgeReport['hybrid'] {
